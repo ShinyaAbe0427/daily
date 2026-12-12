@@ -692,10 +692,11 @@ table.est tr[data-x]{cursor:pointer}
 <script>
 (function(){
 'use strict';
-var APP_VER='1.1.0';
+var APP_VER='1.1.1';
 var RPT={day:'毎日',week:'毎週','2week':'隔週',month:'毎月'}, NS_DAYS=3;
 
 var CHANGELOG=[
+ ['1.1.1','2026-12-12',['クライアント ID をアプリに組み込み：新しい端末（スマホなど）では、最初の画面の「Google に接続」を押すだけで接続できる']],
  ['1.1.0','2026-12-12',['「✨ AI」で使う AI を選べるように：Claude に加えて ChatGPT（OpenAI）と Gemini（Google）に対応。API キーとモデルは AI ごとに設定（ツール → AI の設定）']],
  ['1.0.0','2026-12-12',['日常タスク版を公開（仕事用の「タスク管理」と同じ画面・操作）','タスクを Google ドライブの「日常タスク.json」に保存：PC とスマホで自動的に同じ内容になる','Google カレンダーと双方向に同期：予定を予定表に重ねて表示、作業枠をカレンダーの予定として登録、カレンダー側で動かす・消すと作業枠にも反映','✨ AI を追加：書いた内容をチケットにする、チケットを子チケットに分解する、空き時間への計画を立てる、相談する','空き時間を探す範囲を、平日と土日で別々に設定できるように']]
 ];
@@ -2965,7 +2966,7 @@ document.addEventListener('keydown',function(e){
 
 
 /* ==== Google 連携：タスクは Google ドライブの「日常タスク.json」に保存し、作業枠は Google カレンダーの予定と双方向に同期する ==== */
-var GCID_DEFAULT='';   /* 発行した OAuth クライアント ID。ここに入れておくと、どの端末でも入力なしで接続できる（秘密の値ではない） */
+var GCID_DEFAULT='843049533820-35s4h50e4k991grvil058r7ieuvm940v.apps.googleusercontent.com';   /* 発行した OAuth クライアント ID。ここに入れておくと、どの端末でも入力なしで接続できる（秘密の値ではない） */
 var G_SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 var GD_NAME='日常タスク.json', GK=KEY+'.g', DRV='https://www.googleapis.com/drive/v3/files', UPL='https://www.googleapis.com/upload/drive/v3/files', CAL='https://www.googleapis.com/calendar/v3';
 var TZ=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Tokyo';}catch(e){return 'Asia/Tokyo';}})();
@@ -3217,7 +3218,7 @@ async function gcRetarget(id){
 /* ---- 画面 ---- */
 function gBanner(){
   var w='';
-  if(!GS.on) return '<div class="banner"><span><b>Google に接続すると、タスクを Google ドライブに保存し、Google カレンダーと同期します。</b><br>今はこのブラウザの中だけに保存されています。'+(gSt.note?'<br><span class="warn">⚠ '+esc(gSt.note)+'</span>':'')+'</span><button class="btn primary" data-act="gopen">Google 連携の設定</button></div>';
+  if(!GS.on) return '<div class="banner"><span><b>Google に接続すると、タスクを Google ドライブに保存し、Google カレンダーと同期します。</b><br>今はこのブラウザの中だけに保存されています。'+(gSt.note?'<br><span class="warn">⚠ '+esc(gSt.note)+'</span>':'')+'</span>'+(gCid()?'<button class="btn primary" data-act="glogin">Google に接続</button><button class="btn" data-act="gopen">設定</button>':'<button class="btn primary" data-act="gopen">Google 連携の設定</button>')+'</div>';
   if(!gReady()) return '<div class="banner"><span><b>Google との接続が切れています。</b><br>変更はこのブラウザに保存してあり、接続し直すと同期します。'+(gSt.note?'<br><span class="warn">⚠ '+esc(gSt.note)+'</span>':'')+'</span><button class="btn primary" data-act="glogin">Google に接続し直す</button><button class="btn" data-act="gopen">設定</button></div>';
   [gSt.note,gSt.err,gSt.cerr].forEach(function(m){ if(m) w+='<div class="banner"><span class="warn">⚠ '+esc(m)+'</span><button class="btn" data-act="gopen">設定</button></div>'; });
   if(gSt.hold) w+='<div class="banner"><span><b>Google カレンダーで、作業枠の予定が '+gSt.hold+' 件消えています。</b><br>件数が多いので、作業枠はまだ外していません。</span><button class="btn" data-act="ggone">作業枠も外す</button></div>';
