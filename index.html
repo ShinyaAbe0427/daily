@@ -692,10 +692,11 @@ table.est tr[data-x]{cursor:pointer}
 <script>
 (function(){
 'use strict';
-var APP_VER='1.1.1';
+var APP_VER='1.2.0';
 var RPT={day:'毎日',week:'毎週','2week':'隔週',month:'毎月'}, NS_DAYS=3;
 
 var CHANGELOG=[
+ ['1.2.0','2026-12-13',['AI の設定で、モデルを一覧から選べるように：「使えるモデルを取得」を押すと、入力したキーでいま使えるモデルを取り寄せて選択できる']],
  ['1.1.1','2026-12-12',['クライアント ID をアプリに組み込み：新しい端末（スマホなど）では、最初の画面の「Google に接続」を押すだけで接続できる']],
  ['1.1.0','2026-12-12',['「✨ AI」で使う AI を選べるように：Claude に加えて ChatGPT（OpenAI）と Gemini（Google）に対応。API キーとモデルは AI ごとに設定（ツール → AI の設定）']],
  ['1.0.0','2026-12-12',['日常タスク版を公開（仕事用の「タスク管理」と同じ画面・操作）','タスクを Google ドライブの「日常タスク.json」に保存：PC とスマホで自動的に同じ内容になる','Google カレンダーと双方向に同期：予定を予定表に重ねて表示、作業枠をカレンダーの予定として登録、カレンダー側で動かす・消すと作業枠にも反映','✨ AI を追加：書いた内容をチケットにする、チケットを子チケットに分解する、空き時間への計画を立てる、相談する','空き時間を探す範囲を、平日と土日で別々に設定できるように']]
@@ -3310,9 +3311,25 @@ function aiCfg(){
   modal('<h2>AI の設定</h2><p>アプリの中の「✨ AI」で使う AI を選びます。どれも、チャットのアプリの契約とは別に API キー（使った分だけ課金。Gemini には無料枠があります）が必要です。使う AI の分だけ入れてください。</p>'+
     '<label '+L+'>「✨ AI」で使う AI<select id="ai-prov">'+Object.keys(AIP).map(function(k){return '<option value="'+k+'"'+(AI.prov===k?' selected':'')+'>'+esc(AIP[k][0])+(AI.keys[k]?'':'（キー未入力）')+'</option>';}).join('')+'</select></label>'+
     Object.keys(AIP).map(function(k){var a=AIP[k]; return '<h3>'+esc(a[0])+'</h3><div class="two"><label style="font-size:12px;color:var(--muted)">API キー（<a href="'+a[4]+'" target="_blank" rel="noopener">発行ページ</a>）<input type="password" data-aik="'+k+'" autocomplete="off" placeholder="'+a[3]+'" value="'+esc(AI.keys[k])+'"></label>'+
-      '<label style="font-size:12px;color:var(--muted)">モデル<input data-aim="'+k+'" list="ai-ml-'+k+'" autocomplete="off" value="'+esc(AI.models[k])+'"><datalist id="ai-ml-'+k+'">'+a[2].map(function(m){return '<option value="'+m+'">';}).join('')+'</datalist></label></div>';}).join('')+
+      '<label style="font-size:12px;color:var(--muted)">モデル<select data-aim="'+k+'">'+union([AI.models[k]],a[2]).map(function(m){return '<option'+(m===AI.models[k]?' selected':'')+'>'+esc(m)+'</option>';}).join('')+'</select></label></div>'+
+      '<div class="acts" style="margin-top:6px"><button class="btn" data-x="aimodels" data-k="'+k+'" title="入力したキーで、いま使えるモデルの一覧を取り寄せます">使えるモデルを取得</button><span data-amn="'+k+'" style="font-size:12px;color:var(--muted)"></span></div>';}).join('')+
     '<div class="acts"><button class="btn danger" data-x="aiclear">キーをすべて消す</button><span class="sp"></span><button class="btn primary" data-x="aisave">保存</button></div>'+
-    '<p style="margin-top:10px">キーはこの端末のこのブラウザの中だけに保存し、ドライブや GitHub には置きません（端末ごとに入力します）。AI に頼むと、未完了のチケットと、これから1週間の予定の件名・時刻が、選んだ AI の会社に送られます。モデル名は各社の更新で変わることがあるので、エラーになったら最新の名前に書き換えてください。</p>',true);
+    '<p style="margin-top:10px">キーはこの端末のこのブラウザの中だけに保存し、ドライブや GitHub には置きません（端末ごとに入力します）。AI に頼むと、未完了のチケットと、これから1週間の予定の件名・時刻が、選んだ AI の会社に送られます。モデルの一覧は各社の更新で変わります。キーを入れて「使えるモデルを取得」を押すと、そのキーでいま使えるモデルから選べます。</p>',true);
+}
+/* そのキーで使えるモデルの一覧を、各社の API から取り寄せる（文章を返すモデルだけに絞る） */
+async function aiModels(k,key){
+  var r, j, out=[];
+  if(k==='openai') r=await fetch('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+key}});
+  else if(k==='gemini') r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',{headers:{'x-goog-api-key':key}});
+  else r=await fetch('https://api.anthropic.com/v1/models?limit=1000',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});
+  j=null; try{j=await r.json();}catch(e){}
+  if(!r.ok) throw new Error((r.status===400||r.status===401||r.status===403)?'API キーが正しくないか、使えない状態です':((j&&j.error&&j.error.message)||('エラー '+r.status)));
+  var NG=/image|audio|tts|transcri|realtime|embed|moderation|search|whisper|dall|sora|live|veo|lyria|imagen|robotics|research|computer|codex|aqa/i;
+  if(k==='gemini') ((j&&j.models)||[]).forEach(function(m){var id=String(m.name||'').replace(/^models\//,''); if(/^gemini/.test(id)&&!NG.test(id)&&(m.supportedGenerationMethods||[]).indexOf('generateContent')>=0) out.push(id);});
+  else if(k==='openai') ((j&&j.data)||[]).slice().sort(function(a,b){return (b.created||0)-(a.created||0);}).forEach(function(m){var id=String(m.id||''); if(/^(gpt-|o\d|chat)/.test(id)&&!NG.test(id)) out.push(id);});
+  else ((j&&j.data)||[]).forEach(function(m){ if(m&&m.id) out.push(String(m.id)); });
+  if(k==='gemini') out.sort().reverse();
+  return out.slice(0,80);
 }
 function aiOpen(){
   aiPlan=null;
@@ -3384,6 +3401,17 @@ $('mdlc').addEventListener('click',function(e){
     (tg&&tg.value&&tg.value!==gcTarget()?gcRetarget(tg.value):Promise.resolve()).then(function(){render(); gAll(); flash('カレンダーの設定を保存しました');});
   }
   else if(x==='aicfg') aiCfg();
+  else if(x==='aimodels'){
+    var mk=el.getAttribute('data-k'), ki=document.querySelector('[data-aik="'+mk+'"]'), ms=document.querySelector('[data-aim="'+mk+'"]'), mn=document.querySelector('[data-amn="'+mk+'"]'), kv=ki?ki.value.trim():'';
+    if(!kv){flash('先に '+AIP[mk][0]+' の API キーを入れてください');return;}
+    mn.textContent='取得中…';
+    aiModels(mk,kv).then(function(list){
+      if(!document.body.contains(ms)) return;
+      if(!list.length){mn.textContent='使えるモデルが見つかりませんでした';return;}
+      var cur=ms.value; ms.innerHTML=list.map(function(m){return '<option'+(m===cur?' selected':'')+'>'+esc(m)+'</option>';}).join('');
+      mn.textContent=list.length+' 件から選べます'+(list.indexOf(cur)<0?'（前のモデル「'+cur+'」はこのキーでは使えないため、一番上を選びました）':'');
+    },function(e){ if(document.body.contains(mn)) mn.textContent='⚠ '+(/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))?'接続できませんでした':e.message); });
+  }
   else if(x==='aisave'){
     [].forEach.call(document.querySelectorAll('[data-aik]'),function(i){AI.keys[i.getAttribute('data-aik')]=i.value.trim();});
     [].forEach.call(document.querySelectorAll('[data-aim]'),function(i){var k=i.getAttribute('data-aim'); AI.models[k]=i.value.trim()||AIP[k][1];});
