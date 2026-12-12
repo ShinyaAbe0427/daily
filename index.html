@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<!-- 通信先は Google（ドライブ・カレンダー）と Anthropic（AI）だけ。外部のスクリプト・画像・フォントは読み込まない -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://www.googleapis.com https://api.anthropic.com; form-action 'none'; base-uri 'none'">
+<!-- 通信先は Google（ドライブ・カレンダー）と、AI（Anthropic・OpenAI・Google のうち選んだもの）だけ。外部のスクリプト・画像・フォントは読み込まない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://www.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; form-action 'none'; base-uri 'none'">
 <title>日常タスク</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d9488'/%3E%3Cpath d='M9 16.5l5 5 9-11' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -692,10 +692,11 @@ table.est tr[data-x]{cursor:pointer}
 <script>
 (function(){
 'use strict';
-var APP_VER='1.0.0';
+var APP_VER='1.1.0';
 var RPT={day:'毎日',week:'毎週','2week':'隔週',month:'毎月'}, NS_DAYS=3;
 
 var CHANGELOG=[
+ ['1.1.0','2026-12-12',['「✨ AI」で使う AI を選べるように：Claude に加えて ChatGPT（OpenAI）と Gemini（Google）に対応。API キーとモデルは AI ごとに設定（ツール → AI の設定）']],
  ['1.0.0','2026-12-12',['日常タスク版を公開（仕事用の「タスク管理」と同じ画面・操作）','タスクを Google ドライブの「日常タスク.json」に保存：PC とスマホで自動的に同じ内容になる','Google カレンダーと双方向に同期：予定を予定表に重ねて表示、作業枠をカレンダーの予定として登録、カレンダー側で動かす・消すと作業枠にも反映','✨ AI を追加：書いた内容をチケットにする、チケットを子チケットに分解する、空き時間への計画を立てる、相談する','空き時間を探す範囲を、平日と土日で別々に設定できるように']]
 ];
 var KEY='nichijo.v1', START=5, END=24, H=48 /* 1時間の高さ(px)。表示設定で変わる */, WD=['日','月','火','水','木','金','土'];
@@ -2833,7 +2834,7 @@ function keys(){
 function changelog(){
   modal('<h2>更新履歴</h2>'+CHANGELOG.map(function(c){return '<h3>v'+c[0]+'　<span style="font-weight:400;color:var(--muted)">'+c[1]+'</span></h3><ul>'+c[2].map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>';}).join(''),true);
 }
-function about(){modal('<h2>バージョン情報</h2><table><tbody><tr><td>バージョン</td><td>v'+APP_VER+'</td></tr><tr><td>リリース日</td><td>'+CHANGELOG[0][1]+'</td></tr><tr><td>データの保存先</td><td>'+(GS.on?'Google ドライブの「'+GD_NAME+'」':'このブラウザ内')+'</td></tr><tr><td>通信</td><td>Google（自分のドライブとカレンダー）と、AI を使ったときの Anthropic だけです。それ以外への通信はブラウザ側で禁止しています</td></tr><tr><td>GitHub に置いているもの</td><td>このアプリの画面（index.html）だけです。タスク・予定・プロジェクト名は置いていません</td></tr></tbody></table>');}
+function about(){modal('<h2>バージョン情報</h2><table><tbody><tr><td>バージョン</td><td>v'+APP_VER+'</td></tr><tr><td>リリース日</td><td>'+CHANGELOG[0][1]+'</td></tr><tr><td>データの保存先</td><td>'+(GS.on?'Google ドライブの「'+GD_NAME+'」':'このブラウザ内')+'</td></tr><tr><td>通信</td><td>Google（自分のドライブとカレンダー）と、AI を使ったときの AI の会社（Anthropic・OpenAI・Google のうち選んだもの）だけです。それ以外への通信はブラウザ側で禁止しています</td></tr><tr><td>GitHub に置いているもの</td><td>このアプリの画面（index.html）だけです。タスク・予定・プロジェクト名は置いていません</td></tr></tbody></table>');}
 
 $('mdlc').addEventListener('click',function(e){
   if(e.target.classList.contains('cp')){ if(navigator.clipboard) navigator.clipboard.writeText(e.target.textContent).then(function(){flash('式をコピーしました');}); return; }
@@ -3231,12 +3232,13 @@ function gOpen(){
     '<label style="display:block;font-size:12px;color:var(--muted)">クライアント ID（Google Cloud で発行。秘密の値ではありません）<input id="g-cid" autocomplete="off" spellcheck="false" placeholder="例：1234567890-abcdefg.apps.googleusercontent.com" value="'+esc(gCid())+'"></label>'+
     '<div class="acts"><button class="btn primary" data-x="glogin">'+(ok?'接続し直す':'接続する')+'</button>'+(GS.on?'<button class="btn" data-x="gsync"'+(ok?'':' disabled')+'>今すぐ同期</button><span class="sp"></span><button class="btn danger" data-x="goff">接続を解除</button>':'')+'</div>'+
     '<details style="margin-top:8px"><summary>クライアント ID の作り方（最初の1回だけ・無料）</summary><ol class="steps">'+
-    '<li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud コンソール</a>を開き、新しいプロジェクトを作る（名前は自由）</li>'+
-    '<li>「API とサービス → ライブラリ」で <b>Google Calendar API</b> と <b>Google Drive API</b> を検索し、それぞれ「有効にする」</li>'+
-    '<li>「Google Auth Platform」（OAuth 同意画面）を開いて設定する。対象は「外部」。「対象」の画面で公開ステータスを「本番環境」にする（「テスト中」のままだと7日ごとに許可し直しになります）</li>'+
-    '<li>「クライアント → クライアントを作成」で種類「ウェブ アプリケーション」を選び、次の2つを登録する<br>承認済みの JavaScript 生成元：<code class="cp">'+esc(org)+'</code><br>承認済みのリダイレクト URI：<code class="cp">'+esc(red)+'</code></li>'+
-    '<li>できた「クライアント ID」をコピーして、上の欄に貼り付け、「接続する」を押す</li>'+
-    '<li>Google の画面で「このアプリは Google で確認されていません」と出たら、「詳細」→「（アプリ名）に移動」で進み、ドライブとカレンダーの両方を許可する</li></ol></details>';
+    '<li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud コンソール</a>を、カレンダーを使っている Google アカウントで開く。上部のプロジェクト名の欄 →「新しいプロジェクト」で、プロジェクトを1つ作る（名前は「daily-task」など自由。料金はかかりません）</li>'+
+    '<li>左上の ≡ メニュー →「API とサービス」→「ライブラリ」。<b>Google Calendar API</b> を検索して開き「有効にする」。同じように <b>Google Drive API</b> も「有効にする」</li>'+
+    '<li>≡ メニュー →「API とサービス」→「OAuth 同意画面」（開くと「Google Auth Platform」という画面になります）→「開始」。順に、アプリ名（「日常タスク」など）とサポートメール（自分のアドレス）→ 対象は<b>「外部」</b>→ 連絡先メール（自分のアドレス）→ ポリシーに同意して「作成」</li>'+
+    '<li>左の「対象」を開き、公開ステータスが「テスト中」なら<b>「アプリを公開」</b>を押して「本番環境」にする。自分専用でも、こうしておくと許可が7日で切れません（審査の申請は不要です）。ボタンが押せない場合は「テスト中」のまま、同じ画面の「テストユーザー」に自分のアドレスを追加してください（この場合は7日ごとに許可し直しになります）</li>'+
+    '<li>左の「クライアント」→「クライアントを作成」。種類は「ウェブ アプリケーション」。次の2つを「URI を追加」で登録して「作成」<br>承認済みの JavaScript 生成元：<code class="cp">'+esc(org)+'</code><br>承認済みのリダイレクト URI：<code class="cp">'+esc(red)+'</code></li>'+
+    '<li>表示された「クライアント ID」（末尾が .apps.googleusercontent.com）をコピーして、上の欄に貼り付け、「接続する」を押す（「クライアント シークレット」は使いません）</li>'+
+    '<li>Google の画面で「このアプリは Google で確認されていません」と出たら、「詳細」→「（アプリ名）（安全ではないページ）に移動」で進む。自分で作ったアプリなので問題ありません。ドライブとカレンダーの項目にチェックを入れて「続行」</li></ol></details>';
   if(GS.on){
     h+='<h3>2. カレンダー</h3><label style="font-size:14px"><input type="checkbox" id="g-calon" style="width:auto" '+(GS.calOn?'checked':'')+'> Google カレンダーと同期する</label>';
     if(cl.length) h+='<label style="display:block;margin-top:8px;font-size:12px;color:var(--muted)">作業枠を書き込むカレンダー<select id="g-tgt">'+
@@ -3251,14 +3253,36 @@ function gOpen(){
 }
 
 /* ==== AI（Claude）：アプリの中から、チケット作成・分解・計画・相談を頼む。API キーはこのブラウザの中だけに保存 ==== */
-var AIK=KEY+'.ai', AI=(function(){var j=null; try{j=JSON.parse(lsGet(AIK));}catch(e){} j=(j&&typeof j==='object')?j:{}; return {key:gStr(j.key),model:gStr(j.model)||'claude-sonnet-5-5'};})(), aiPlan=null, aiBusy=false;
+var AIK=KEY+'.ai', AIP={claude:['Claude（Anthropic）','claude-sonnet-5-5',['claude-sonnet-5-5','claude-haiku-5-5','claude-opus-5-5'],'sk-ant-…','https://console.anthropic.com/'],
+  openai:['ChatGPT（OpenAI）','gpt-6.2-sol',['gpt-6.2-sol','gpt-6.2-astra','gpt-6-luna'],'sk-…','https://platform.openai.com/api-keys'],
+  gemini:['Gemini（Google）','gemini-3.7-flash',['gemini-3.7-flash','gemini-3.5-flash-lite','gemini-3.1-pro-preview'],'AIza…','https://aistudio.google.com/apikey']};
+var AI=(function(){
+  var j=null, o={prov:'claude',keys:{},models:{}}, k; try{j=JSON.parse(lsGet(AIK));}catch(e){} j=(j&&typeof j==='object')?j:{};
+  for(k in AIP){o.keys[k]=gStr((j.keys||{})[k]); o.models[k]=gStr((j.models||{})[k])||AIP[k][1];}
+  if(gStr(j.key)&&!o.keys.claude){o.keys.claude=j.key; if(gStr(j.model)) o.models.claude=j.model;}   /* 以前の形式（Claude だけ）から引き継ぐ */
+  if(AIP[j.prov]) o.prov=j.prov;
+  return o;
+})(), aiPlan=null, aiBusy=false;
+function aiKey(){return AI.keys[AI.prov]||'';}
 var AI_ROLE='あなたは、個人の日常タスク管理アプリ「日常タスク」に組み込まれたアシスタントです。利用者は日本語で話します。日付と時刻はすべて日本時間です。';
 async function aiCall(system,user,maxTok){
-  var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AI.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:AI.model,max_tokens:maxTok||4000,system:system,messages:[{role:'user',content:user}]})});
-  var j=null; try{j=await r.json();}catch(e){}
-  if(!r.ok) throw new Error(r.status===401?'API キーが正しくないようです（ツール → AI の設定）':((j&&j.error&&j.error.message)||('エラー '+r.status)));
-  return ((j&&j.content)||[]).filter(function(c){return c.type==='text';}).map(function(c){return c.text;}).join('');
+  var p=AI.prov, key=aiKey(), model=AI.models[p]||AIP[p][1], r, j=null, tx='';
+  if(p==='openai') r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+    body:JSON.stringify({model:model,messages:[{role:'system',content:system},{role:'user',content:user}]})});
+  else if(p==='gemini') r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]})});
+  else r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:model,max_tokens:maxTok||4000,system:system,messages:[{role:'user',content:user}]})});
+  try{j=await r.json();}catch(e){}
+  if(!r.ok){
+    var em=j&&j.error&&(j.error.message||j.error.status);
+    throw new Error((r.status===401||r.status===403)?AIP[p][0]+' の API キーが正しくないか、使えない状態です（ツール → AI の設定）'+(em?'：'+em:''):r.status===404?'モデル名「'+model+'」が見つかりません（ツール → AI の設定で確認してください）':(em||('エラー '+r.status)));
+  }
+  if(p==='openai') tx=String((((j&&j.choices)||[])[0]||{message:{}}).message.content||'');
+  else if(p==='gemini') tx=((((((j&&j.candidates)||[])[0]||{}).content||{}).parts)||[]).map(function(c){return c.text||'';}).join('');
+  else tx=((j&&j.content)||[]).filter(function(c){return c.type==='text';}).map(function(c){return c.text;}).join('');
+  if(!tx.trim()) throw new Error('AI から返事がありませんでした。もう一度試してください');
+  return tx;
 }
 function aiCtx(days){
   var out=[], i, ds, d, a, b, f;
@@ -3281,15 +3305,17 @@ function aiCtx(days){
   return out.join('\n');
 }
 function aiCfg(){
-  modal('<h2>AI の設定</h2><p>アプリの中の「✨ AI」は、Anthropic の API を直接呼び出します。Claude のアプリの契約とは別に、API キー（従量課金）が必要です。キーは <a href="https://console.anthropic.com/" target="_blank" rel="noopener">Claude Console</a> で発行できます。</p>'+
-    '<label style="display:block;font-size:12px;color:var(--muted)">API キー<input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…" value="'+esc(AI.key)+'"></label>'+
-    '<label style="display:block;margin-top:10px;font-size:12px;color:var(--muted)">モデル<input id="ai-model" list="ai-models" autocomplete="off" value="'+esc(AI.model)+'"><datalist id="ai-models"><option value="claude-sonnet-5-5"><option value="claude-haiku-5-5"><option value="claude-opus-5-5"></datalist></label>'+
-    '<div class="acts"><button class="btn danger" data-x="aiclear">キーを消す</button><span class="sp"></span><button class="btn primary" data-x="aisave">保存</button></div>'+
-    '<p style="margin-top:10px">キーはこの端末のこのブラウザの中だけに保存し、ドライブや GitHub には置きません（端末ごとに入力します）。AI に頼むと、未完了のチケットと、これから1週間の予定の件名・時刻が Anthropic に送られます。</p>');
+  var L='style="display:block;margin-top:10px;font-size:12px;color:var(--muted)"';
+  modal('<h2>AI の設定</h2><p>アプリの中の「✨ AI」で使う AI を選びます。どれも、チャットのアプリの契約とは別に API キー（使った分だけ課金。Gemini には無料枠があります）が必要です。使う AI の分だけ入れてください。</p>'+
+    '<label '+L+'>「✨ AI」で使う AI<select id="ai-prov">'+Object.keys(AIP).map(function(k){return '<option value="'+k+'"'+(AI.prov===k?' selected':'')+'>'+esc(AIP[k][0])+(AI.keys[k]?'':'（キー未入力）')+'</option>';}).join('')+'</select></label>'+
+    Object.keys(AIP).map(function(k){var a=AIP[k]; return '<h3>'+esc(a[0])+'</h3><div class="two"><label style="font-size:12px;color:var(--muted)">API キー（<a href="'+a[4]+'" target="_blank" rel="noopener">発行ページ</a>）<input type="password" data-aik="'+k+'" autocomplete="off" placeholder="'+a[3]+'" value="'+esc(AI.keys[k])+'"></label>'+
+      '<label style="font-size:12px;color:var(--muted)">モデル<input data-aim="'+k+'" list="ai-ml-'+k+'" autocomplete="off" value="'+esc(AI.models[k])+'"><datalist id="ai-ml-'+k+'">'+a[2].map(function(m){return '<option value="'+m+'">';}).join('')+'</datalist></label></div>';}).join('')+
+    '<div class="acts"><button class="btn danger" data-x="aiclear">キーをすべて消す</button><span class="sp"></span><button class="btn primary" data-x="aisave">保存</button></div>'+
+    '<p style="margin-top:10px">キーはこの端末のこのブラウザの中だけに保存し、ドライブや GitHub には置きません（端末ごとに入力します）。AI に頼むと、未完了のチケットと、これから1週間の予定の件名・時刻が、選んだ AI の会社に送られます。モデル名は各社の更新で変わることがあるので、エラーになったら最新の名前に書き換えてください。</p>',true);
 }
 function aiOpen(){
   aiPlan=null;
-  modal('<h2>✨ AI に頼む</h2>'+(AI.key?'':'<p class="warn">⚠ まだ API キーが入っていません。<button class="btn" data-x="aicfg">AI の設定を開く</button></p>')+
+  modal('<h2>✨ AI に頼む</h2>'+'<p style="font-size:12px;color:var(--muted)">使う AI：<select id="ai-pv" style="width:auto">'+Object.keys(AIP).map(function(k){return '<option value="'+k+'"'+(AI.prov===k?' selected':'')+(AI.keys[k]?'':' disabled')+'>'+esc(AIP[k][0])+(AI.keys[k]?'':'（キー未入力）')+'</option>';}).join('')+'</select>　<button class="btn" data-x="aicfg">AI の設定</button></p>'+(aiKey()?'':'<p class="warn">⚠ まだ API キーが入っていません。「AI の設定」から入れてください。</p>')+
     '<textarea id="ai-tx" rows="5" placeholder="例：来月の引っ越しの準備を洗い出して&#10;例：今週やることを、空いている時間に割り振って&#10;例：今いちばん先にやるべきことは？"></textarea>'+
     '<div class="acts"><button class="btn primary" data-x="aimake" title="書いた内容をチケット（必要なら親子）にして、確認画面に出します">チケットにする</button><button class="btn" data-x="aiplan" title="未完了のチケットを、予定の入っていない時間に作業枠として割り振る案を出します。何も書かなければ、これから7日間の案を出します">計画を立てる</button><button class="btn" data-x="aiask" title="チケットと予定を踏まえて、質問に答えます">相談する</button></div>'+
     '<div id="ai-out"></div>',true);
@@ -3313,7 +3339,7 @@ function aiShowPlan(j){
 }
 async function aiRun(mode,brk){
   if(aiBusy) return;
-  if(!AI.key){aiCfg();return;}
+  if(!aiKey()){aiCfg();return;}
   var tx=brk?'':(($('ai-tx')&&$('ai-tx').value.trim())||''), out=$('ai-out'), res, sys;
   if(mode!=='plan'&&!brk&&!tx){flash('頼みたい内容を書いてください');return;}
   aiBusy=true; if(out) out.innerHTML='<p>⟳ AI が考えています…（数秒〜数十秒）</p>';
@@ -3340,7 +3366,7 @@ async function aiRun(mode,brk){
   }finally{aiBusy=false;}
 }
 function aiBreak(t){
-  if(!AI.key){aiCfg();return;}
+  if(!aiKey()){aiCfg();return;}
   modal('<h2>✨ AI で分解</h2><p>'+esc(idStr(t)+'　'+t.title)+'</p><div id="ai-out"></div>',true);
   aiRun('make','次のチケットを、実行できる子チケット（3〜7件）に分解してください。各子チケットには "parent": "'+idStr(t)+'" を入れ、次の一手と見積（est）を付けてください。親チケット自体は出力しないでください。\n\nタイトル：'+t.title+(t.next?'\n次の一手：'+t.next:'')+(t.due?'\n期日：'+t.due:'')+(t.memo?'\nメモ：'+t.memo.slice(0,2000):''));
 }
@@ -3357,8 +3383,14 @@ $('mdlc').addEventListener('click',function(e){
     (tg&&tg.value&&tg.value!==gcTarget()?gcRetarget(tg.value):Promise.resolve()).then(function(){render(); gAll(); flash('カレンダーの設定を保存しました');});
   }
   else if(x==='aicfg') aiCfg();
-  else if(x==='aisave'){AI.key=$('ai-key').value.trim(); AI.model=$('ai-model').value.trim()||'claude-sonnet-5-5'; lsSet(AIK,JSON.stringify(AI)); mdl.close(); flash('AI の設定を保存しました');}
-  else if(x==='aiclear'){AI.key=''; lsSet(AIK,JSON.stringify(AI)); mdl.close(); flash('API キーを消しました');}
+  else if(x==='aisave'){
+    [].forEach.call(document.querySelectorAll('[data-aik]'),function(i){AI.keys[i.getAttribute('data-aik')]=i.value.trim();});
+    [].forEach.call(document.querySelectorAll('[data-aim]'),function(i){var k=i.getAttribute('data-aim'); AI.models[k]=i.value.trim()||AIP[k][1];});
+    AI.prov=AIP[$('ai-prov').value]?$('ai-prov').value:'claude';
+    if(!aiKey()){var has=Object.keys(AIP).filter(function(k){return AI.keys[k];}); if(has.length) AI.prov=has[0];}
+    lsSet(AIK,JSON.stringify(AI)); mdl.close(); flash('AI の設定を保存しました（使う AI：'+AIP[AI.prov][0]+'）');
+  }
+  else if(x==='aiclear'){ if(window.confirm('この端末に保存した API キーをすべて消します。')){Object.keys(AIP).forEach(function(k){AI.keys[k]='';}); lsSet(AIK,JSON.stringify(AI)); mdl.close(); flash('API キーを消しました');} }
   else if(x==='aimake') aiRun('make');
   else if(x==='aiplan') aiRun('plan');
   else if(x==='aiask') aiRun('ask');
@@ -3376,6 +3408,7 @@ main.addEventListener('click',function(e){
   else if(act==='ggone'){gSt.goneOk=true; gSt.hold=0; gAll();}
   else if(act==='gorph'){gSt.orphOk=true; gSt.hold2=0; gAll();}
 });
+$('mdlc').addEventListener('change',function(e){ if(e.target.id==='ai-pv'&&AIP[e.target.value]){AI.prov=e.target.value; lsSet(AIK,JSON.stringify(AI));} });
 $('qa').addEventListener('click',function(){ if(usable()) aiOpen(); });
 function gBoot(){
   if(!GS.on) return;
